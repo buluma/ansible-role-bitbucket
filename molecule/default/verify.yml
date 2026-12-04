@@ -5,6 +5,18 @@
   gather_facts: true
   remote_user: root
   tasks:
+    - name: Verify the Bitbucket package is version-locked on Red Hat systems
+      when: ansible_facts['os_family'] == 'RedHat'
+      block:
+        - name: Read the DNF version locks
+          ansible.builtin.command: dnf -q versionlock list
+          changed_when: false
+          register: _bitbucket_versionlocks
+
+        - name: Check the Bitbucket package has a version lock
+          ansible.builtin.assert:
+            that: "_bitbucket_versionlocks.stdout is search('(?m)^(?:Package name: )?atlassian-bitbucket(?:-[0-9]+:|$)')"
+
     - name: Check bitbucket is up
       block:
         - name: Check port
