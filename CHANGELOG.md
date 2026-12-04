@@ -6,6 +6,9 @@
 
 **Merged pull requests:**
 
+- ANS-95: Replace Bitbucket Yum version locks with DNF [\#48](https://github.com/buluma/ansible-role-bitbucket/pull/48) ([buluma](https://github.com/buluma))
+- chore\(deps\): bump ansible/ansible-lint from 26.11.0 to 26.11.1 [\#47](https://github.com/buluma/ansible-role-bitbucket/pull/47) ([dependabot[bot]](https://github.com/apps/dependabot))
+- Update CHANGELOG.md [\#46](https://github.com/buluma/ansible-role-bitbucket/pull/46) ([github-actions[bot]](https://github.com/apps/github-actions))
 - Regenerate files with ansible-generator [\#45](https://github.com/buluma/ansible-role-bitbucket/pull/45) ([buluma](https://github.com/buluma))
 
 ## [v26.11.0](https://github.com/buluma/ansible-role-bitbucket/tree/v26.11.0) (2026-11-22)
