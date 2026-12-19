@@ -1,0 +1,108 @@
+---
+# Not generated: keep this file when regenerating the role's managed files.
+#
+# The alvistack OBS repositories only keep the newest patch of each Bitbucket
+# series, so an exact pin in vars/main.yml breaks installs as soon as a new
+# patch is published. This opens (or updates) a pull request that bumps each
+# pinned series to the newest patch published in every repository the CI
+# platforms install from, so Molecule tests the bump before it is merged.
+
+name: Bitbucket version bump
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: checkout
+        uses: actions/checkout@v7
+
+      - name: Find the newest published patch of each pinned series
+        id: bump
+        shell: python
+        run: |
+          import os
+          import re
+          import sys
+          import urllib.request
+
+          BASE = "https://download.opensuse.org/repositories/home:/alvistack/"
+          # Repositories behind the CI platforms (EL 9/10, Debian 13, Ubuntu 22.04/24.04).
+          REPOS = {
+              "CentOS_9_Stream/x86_64/": r"atlassian-bitbucket-(\d+\.\d+\.\d+)-[^\"<>]*\.rpm",
+              "CentOS_10_Stream/x86_64/": r"atlassian-bitbucket-(\d+\.\d+\.\d+)-[^\"<>]*\.rpm",
+              "Debian_13/amd64/": r"atlassian-bitbucket_(\d+\.\d+\.\d+)-[^\"<>]*\.deb",
+              "xUbuntu_22.04/amd64/": r"atlassian-bitbucket_(\d+\.\d+\.\d+)-[^\"<>]*\.deb",
+              "xUbuntu_24.04/amd64/": r"atlassian-bitbucket_(\d+\.\d+\.\d+)-[^\"<>]*\.deb",
+          }
+          VARS = "vars/main.yml"
+          PIN = re.compile(r'^(  "(\d+\.\d+)": )(\d+\.\d+\.\d+)$')
+
+          def key(version):
+              return tuple(int(part) for part in version.split("."))
+
+          published = None
+          for path, pattern in REPOS.items():
+              request = urllib.request.Request(BASE + path, headers={"User-Agent": "bitbucket-version-bump"})
+              with urllib.request.urlopen(request, timeout=60) as response:
+                  listing = response.read().decode("utf-8", "replace")
+              versions = set(re.findall(pattern, listing))
+              # An empty listing means the page format or repository changed; never treat that as "nothing new".
+              if not versions:
+                  sys.exit(f"No atlassian-bitbucket packages found in {BASE + path}")
+              print(f"{path}: {', '.join(sorted(versions, key=key))}")
+              published = versions if published is None else published & versions
+
+          lines = open(VARS).read().splitlines(keepends=True)
+          bumps = []
+          for index, line in enumerate(lines):
+              match = PIN.match(line.rstrip("\n"))
+              if not match:
+                  continue
+              prefix, series, current = match.groups()
+              candidates = [v for v in published if v.startswith(series + ".")]
+              if not candidates:
+                  print(f"::notice::Bitbucket {series} is not published in every repository; {current} left as is.")
+                  continue
+              newest = max(candidates, key=key)
+              if key(newest) > key(current):
+                  lines[index] = f"{prefix}{newest}\n"
+                  bumps.append((series, current, newest))
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              if not bumps:
+                  print("All pinned series are on their newest published patch.")
+                  output.write("changed=false\n")
+                  sys.exit(0)
+              open(VARS, "w").write("".join(lines))
+              summary = ", ".join(f"{series} to {new}" for series, _, new in bumps)
+              details = "\n".join(f"- {series}: {old} -> {new}" for series, old, new in bumps)
+              output.write("changed=true\n")
+              output.write(f"title=fix: bump Bitbucket {summary}\n")
+              output.write(f"details<<EOF\n{details}\nEOF\n")
+
+      - name: Open the version bump pull request
+        if: steps.bump.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8.1.4
+        with:
+          add-paths: vars/main.yml
+          branch: automation/bitbucket-version-bump
+          delete-branch: true
+          commit-message: ${{ steps.bump.outputs.title }}
+          title: ${{ steps.bump.outputs.title }}
+          body: |
+            The alvistack repositories published a newer Bitbucket patch in every repository the CI platforms use:
+
+            ${{ steps.bump.outputs.details }}
+
+            Pull requests opened by GitHub Actions do not start workflows on their own: approve the pending Molecule run on this pull request before merging.
