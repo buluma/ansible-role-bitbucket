@@ -4,4 +4,6 @@ _bitbucket_version:
   "8.18": 8.18.1
   "8.19": 8.19.0
   "8.9": 8.9.11
-  "10.2": 10.2.11
+  # The alvistack repository keeps only the newest patch of each release, so
+  # match any 10.2 patch; the installed one is version-locked or held.
+  "10.2": 10.2.*

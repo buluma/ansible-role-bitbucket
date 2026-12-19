@@ -17,6 +17,31 @@
           ansible.builtin.assert:
             that: "_bitbucket_versionlocks.stdout is search('(?m)^(?:Package name: )?atlassian-bitbucket(?:-[0-9]+:|$)')"
 
+    # The alvistack repository keeps only the newest patch of each release,
+    # so the role has to install that one rather than a fixed patch.
+    - name: Verify the newest patch of the Bitbucket release is installed on Debian systems
+      when: ansible_facts['os_family'] == 'Debian'
+      block:
+        - name: Read the installed Bitbucket package version
+          ansible.builtin.command: dpkg-query --show --showformat=${Version} atlassian-bitbucket
+          changed_when: false
+          register: _bitbucket_installed
+
+        - name: Read the Bitbucket package versions in the repository
+          ansible.builtin.command: apt-cache madison atlassian-bitbucket
+          changed_when: false
+          register: _bitbucket_madison
+
+        - name: Check the installed version is the repository's newest patch of the release
+          ansible.builtin.assert:
+            that:
+              - _bitbucket_release_versions | length > 0
+              - _bitbucket_installed.stdout == _bitbucket_release_versions | first
+            fail_msg: "Installed {{ _bitbucket_installed.stdout }}, repository offers {{ _bitbucket_release_versions }}"
+          vars:
+            # apt-cache madison lists the newest version first.
+            _bitbucket_release_versions: "{{ _bitbucket_madison.stdout_lines | map('split', '|') | map(attribute=1) | map('trim') | select('match', '^100:' ~ (bitbucket_release | regex_escape) ~ '\\.') | list }}"
+
     - name: Check bitbucket is up
       block:
         - name: Check port
