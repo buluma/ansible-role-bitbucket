@@ -6,6 +6,11 @@
 
 **Merged pull requests:**
 
+- Stop Release Drafter running on Dependabot and Renovate branch pushes [\#55](https://github.com/buluma/ansible-role-bitbucket/pull/55) ([buluma](https://github.com/buluma))
+- ANS-109: Open a pull request when alvistack publishes a new Bitbucket patch [\#54](https://github.com/buluma/ansible-role-bitbucket/pull/54) ([buluma](https://github.com/buluma))
+- fix: bump Bitbucket 10.2 package to 10.2.11 [\#51](https://github.com/buluma/ansible-role-bitbucket/pull/51) ([buluma](https://github.com/buluma))
+- chore\(deps\): bump peter-evans/create-pull-request from 8.1.3 to 8.1.4 [\#50](https://github.com/buluma/ansible-role-bitbucket/pull/50) ([dependabot[bot]](https://github.com/apps/dependabot))
+- Update CHANGELOG.md [\#49](https://github.com/buluma/ansible-role-bitbucket/pull/49) ([github-actions[bot]](https://github.com/apps/github-actions))
 - ANS-95: Replace Bitbucket Yum version locks with DNF [\#48](https://github.com/buluma/ansible-role-bitbucket/pull/48) ([buluma](https://github.com/buluma))
 - chore\(deps\): bump ansible/ansible-lint from 26.11.0 to 26.11.1 [\#47](https://github.com/buluma/ansible-role-bitbucket/pull/47) ([dependabot[bot]](https://github.com/apps/dependabot))
 - Update CHANGELOG.md [\#46](https://github.com/buluma/ansible-role-bitbucket/pull/46) ([github-actions[bot]](https://github.com/apps/github-actions))
