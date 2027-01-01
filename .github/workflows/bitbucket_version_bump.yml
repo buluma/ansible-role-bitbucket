@@ -93,7 +93,7 @@ jobs:
 
       - name: Open the version bump pull request
         if: steps.bump.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@v8.1.4
+        uses: peter-evans/create-pull-request@v8.1.5
         with:
           add-paths: vars/main.yml
           branch: automation/bitbucket-version-bump
